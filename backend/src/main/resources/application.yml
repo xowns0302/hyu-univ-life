@@ -1,0 +1,28 @@
+spring:
+  config:
+    import: optional:classpath:application-local.yml   # 로컬 개발용 (gitignore됨), 없으면 무시
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/hyu_course_scheduler}
+    username: ${DB_USERNAME:taejun}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_batch_fetch_size: 100
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: 86400000
+
+server:
+  port: 8080
+
+logging:
+  level:
+    com.hyu.coursescheduler: DEBUG

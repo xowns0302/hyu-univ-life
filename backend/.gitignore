@@ -1,0 +1,17 @@
+# Gradle
+.gradle/
+build/
+bin/
+out/
+
+# IDE
+.idea/
+*.iml
+
+# Spring Boot 시크릿 (절대 커밋 금지)
+src/main/resources/application-local.yml
+src/main/resources/application-local.yaml
+
+# 로그
+*.log
+logs/
