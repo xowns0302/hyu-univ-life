@@ -5,6 +5,19 @@
 강의를 검색해 관심 목록에 담고, 그룹으로 묶어 **시간표 마법사**를 실행하면 충돌 없는 최적 시간표 조합을 자동으로 추천해줍니다. 시간표에 담긴 강의는 그 자리에서 바로 상세 정보와 수강후기를 확인할 수 있고, 자연어로 대화하는 **AI 수강 도우미**를 통해 조건에 맞는 시간표를 대신 짜달라고 요청할 수도 있습니다.
 
 ---
+# 화면
+<img width="1287" height="765" alt="image" src="https://github.com/user-attachments/assets/550df132-dc6a-4bf1-b177-5042b387f914" />
+조회화면
+<img width="1282" height="765" alt="image" src="https://github.com/user-attachments/assets/a274e632-f5d4-4438-a4b0-69d3c6f7b320" />
+ai 시간표 도우미
+<img width="1287" height="761" alt="image" src="https://github.com/user-attachments/assets/4328425c-692a-4a70-b0b7-52f8f80cb953" />
+상세 시간표 요청
+<img width="1285" height="764" alt="image" src="https://github.com/user-attachments/assets/138a873f-c670-47e6-9932-7eecd45cf97a" />
+시간표 조합 생성
+<img width="1282" height="763" alt="image" src="https://github.com/user-attachments/assets/90cfb42a-d0ad-47cc-bd47-63d43f3c9bc1" />
+시간표 생성
+<img width="1335" height="824" alt="image" src="https://github.com/user-attachments/assets/afacfef6-8a5f-425a-870c-d80afda166a8" />
+시간표 화면
 
 ## 주요 기능
 
