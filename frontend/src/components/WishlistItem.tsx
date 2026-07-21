@@ -5,7 +5,7 @@ import { DAY_LABELS } from '../types'
 
 interface Props {
   course: Course
-  entryId: string  // 'course:{courseId}' — used as sortable id
+  entryId: string  // 'course:{courseId}' 형식 — dnd-kit 정렬 id로 사용
   isOnTimetable: boolean
   isChecked: boolean
   onCheck: (entryId: string, checked: boolean) => void

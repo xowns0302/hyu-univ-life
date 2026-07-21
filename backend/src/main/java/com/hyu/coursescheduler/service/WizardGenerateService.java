@@ -23,8 +23,6 @@ public class WizardGenerateService {
     private final CourseRepository courseRepository;
 
     public WizardGenerateResponse generate(WizardGenerateRequest req) {
-
-        // 1. 모든 과목 일괄 조회
         Set<UUID> allIds = new HashSet<>(req.mandatoryCourseIds());
         req.groups().forEach(allIds::addAll);
 
@@ -41,7 +39,6 @@ public class WizardGenerateService {
                 .filter(g -> !g.isEmpty())
                 .collect(Collectors.toList());
 
-        // 2. 필수 강의 간 충돌 검사
         for (int i = 0; i < mandatory.size(); i++) {
             for (int j = i + 1; j < mandatory.size(); j++) {
                 if (conflicts(mandatory.get(i), mandatory.get(j))) {
@@ -52,7 +49,6 @@ public class WizardGenerateService {
             }
         }
 
-        // 3. 백트래킹으로 유효한 조합 생성
         int totalGroups = groups.size();
         Course[] groupChoices = new Course[totalGroups];
         List<Course> chosenSoFar = new ArrayList<>();
@@ -60,8 +56,8 @@ public class WizardGenerateService {
 
         backtrack(0, groupChoices, chosenSoFar, mandatory, groups, rawResults, req.maxResults());
 
-        // 4. 정렬: 포함 그룹 수 내림차순 → 제외된 그룹의 index 합 내림차순(낮은 우선순위 그룹이 제외될수록 좋음)
-        //         → 총 학점 내림차순 → 공강 시간 오름차순
+        // 정렬: 포함 그룹 수 내림차순 → 제외된 그룹의 index 합 내림차순(낮은 우선순위 그룹이 제외될수록 좋음)
+        //       → 총 학점 내림차순 → 공강 시간 오름차순
         rawResults.sort(Comparator
                 .comparingInt((BacktrackResult r) -> r.groupsIncluded).reversed()
                 .thenComparingInt(r -> -r.skippedIndexSum)
@@ -75,10 +71,6 @@ public class WizardGenerateService {
 
         return new WizardGenerateResponse(timetables, null);
     }
-
-    // ──────────────────────────────────────────────
-    // 백트래킹
-    // ──────────────────────────────────────────────
 
     private void backtrack(
             int groupIdx,
@@ -138,10 +130,6 @@ public class WizardGenerateService {
         }
     }
 
-    // ──────────────────────────────────────────────
-    // 결과 변환
-    // ──────────────────────────────────────────────
-
     private WizardTimetable toResponse(BacktrackResult r, List<Course> mandatory, int totalGroups) {
         List<CourseResponse> mandatoryRes = mandatory.stream()
                 .map(c -> CourseResponse.from(c, null, 0L))
@@ -167,10 +155,6 @@ public class WizardGenerateService {
                 totalGroups
         );
     }
-
-    // ──────────────────────────────────────────────
-    // 충돌 검사
-    // ──────────────────────────────────────────────
 
     private boolean conflicts(Course a, Course b) {
         return isSameCode(a, b) || hasTimeConflict(a, b);
@@ -198,10 +182,6 @@ public class WizardGenerateService {
         return false;
     }
 
-    // ──────────────────────────────────────────────
-    // 공강 시간 계산
-    // ──────────────────────────────────────────────
-
     private int computeIdleMinutes(List<Course> courses) {
         Map<String, List<int[]>> daySlots = new HashMap<>();
         for (Course course : courses) {
@@ -225,10 +205,6 @@ public class WizardGenerateService {
         String[] p = time.split(":");
         return Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]);
     }
-
-    // ──────────────────────────────────────────────
-    // 내부 결과 레코드
-    // ──────────────────────────────────────────────
 
     private record BacktrackResult(
             Course[] groupChoices,

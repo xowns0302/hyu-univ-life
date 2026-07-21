@@ -17,9 +17,6 @@ public interface CourseRepository extends JpaRepository<Course, UUID>, JpaSpecif
     @Query("SELECT DISTINCT c.department FROM Course c WHERE c.college = :college AND c.department IS NOT NULL AND c.department <> '' ORDER BY c.department")
     List<String> findDepartmentsByCollege(@Param("college") String college);
 
-    @Query("SELECT DISTINCT c.department FROM Course c WHERE c.department IS NOT NULL AND c.department <> '' ORDER BY c.department")
-    List<String> findDistinctDepartments();
-
     @Query("SELECT DISTINCT c.courseType FROM Course c WHERE c.courseType IS NOT NULL AND c.courseType <> '' ORDER BY c.courseType")
     List<String> findDistinctCourseTypes();
 

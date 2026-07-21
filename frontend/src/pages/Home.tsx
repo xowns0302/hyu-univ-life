@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import type { Course, PageResponse } from '../types'
-import { coursesApi, type FilterOptions } from '../api/courses'
+import type { FilterOptions } from '../api/courses'
+import { coursesApi } from '../api/courses'
 import { basketApi } from '../api/basket'
 import { useAuthStore } from '../store/useAuthStore'
 import { useBasketStore } from '../store/useBasketStore'
+import { useCourseSearchStore, type CommittedSearch } from '../store/useCourseSearchStore'
 import CourseCard from '../components/CourseCard'
 import AuthModal from '../components/AuthModal'
 
@@ -15,39 +16,25 @@ function semesterLabel(s: string): string {
   return `${year}년 ${map[term] ?? term}`
 }
 
-interface CommittedSearch {
-  search: string
-  college: string
-  department: string
-  credits: number | ''
-  courseType: string
-  grade: string
-  teachingMethod: string
-  semester: string
-  page: number
-}
-
 export default function Home() {
   const { isLoggedIn, setAuth } = useAuthStore()
   const setBasketItems = useBasketStore((s) => s.setItems)
 
-  const [data, setData] = useState<PageResponse<Course> | null>(null)
+  // 검색 조건/결과는 zustand 스토어에 보관 — 강의 상세로 갔다가 뒤로 돌아와도 유지된다.
+  const draft = useCourseSearchStore((s) => s.draft)
+  const setDraft = useCourseSearchStore((s) => s.setDraft)
+  const committed = useCourseSearchStore((s) => s.committed)
+  const setCommitted = useCourseSearchStore((s) => s.setCommitted)
+  const data = useCourseSearchStore((s) => s.data)
+  const setData = useCourseSearchStore((s) => s.setData)
+  const dataKey = useCourseSearchStore((s) => s.dataKey)
+  const resetSearch = useCourseSearchStore((s) => s.reset)
+
+  const { search, college, department, credits, courseType, grade, teachingMethod, semester } = draft
+
   const [filters, setFilters] = useState<FilterOptions | null>(null)
   const [loading, setLoading] = useState(false)
   const [showAuth, setShowAuth] = useState(false)
-
-  // 폼 draft 상태 (입력 중인 값)
-  const [search, setSearch] = useState('')
-  const [college, setCollege] = useState('')
-  const [department, setDepartment] = useState('')
-  const [credits, setCredits] = useState<number | ''>('')
-  const [courseType, setCourseType] = useState('')
-  const [grade, setGrade] = useState('')
-  const [teachingMethod, setTeachingMethod] = useState('')
-  const [semester, setSemester] = useState('')
-
-  // committed 상태: null이면 아직 검색 안 함
-  const [committed, setCommitted] = useState<CommittedSearch | null>(null)
 
   useEffect(() => {
     coursesApi.getFilterOptions().then(setFilters).catch(() => {})
@@ -58,9 +45,12 @@ export default function Home() {
     basketApi.getAll().then(setBasketItems).catch(() => {})
   }, [isLoggedIn, setBasketItems])
 
-  // committed가 바뀔 때만 fetch
+  // committed가 바뀔 때만 fetch. 뒤로가기로 재마운트되어 committed가 이전과 동일하면
+  // dataKey가 이미 일치하므로 재조회하지 않고 캐시된 결과를 그대로 보여준다.
   useEffect(() => {
     if (!committed) return
+    const key = JSON.stringify(committed)
+    if (key === dataKey) return
     setLoading(true)
     coursesApi.getAll({
       search: committed.search || undefined,
@@ -73,23 +63,22 @@ export default function Home() {
       semester: committed.semester || undefined,
       page: committed.page,
       size: 12,
-    }).then(setData).finally(() => setLoading(false))
-  }, [committed])
+    }).then((d) => setData(d, key)).finally(() => setLoading(false))
+  }, [committed, dataKey, setData])
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
-    setCommitted({ search, college, department, credits, courseType, grade, teachingMethod, semester, page: 0 })
+    const next: CommittedSearch = { ...draft, page: 0 }
+    setCommitted(next)
   }
 
   const handlePageChange = (newPage: number) => {
-    setCommitted((prev) => prev ? { ...prev, page: newPage } : null)
+    if (!committed) return
+    setCommitted({ ...committed, page: newPage })
   }
 
   const resetFilters = () => {
-    setSearch(''); setCollege(''); setDepartment(''); setCredits('')
-    setCourseType(''); setGrade(''); setTeachingMethod(''); setSemester('')
-    setCommitted(null)
-    setData(null)
+    resetSearch()
   }
 
   const page = committed?.page ?? 0
@@ -110,7 +99,7 @@ export default function Home() {
               className="input pl-9 w-full"
               placeholder="강의명, 교수명, 학수번호, 수업번호 검색"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => setDraft({ search: e.target.value })}
             />
           </div>
 
@@ -120,7 +109,7 @@ export default function Home() {
             <select
               className="select flex-1 min-w-36"
               value={college}
-              onChange={(e) => { setCollege(e.target.value); setDepartment('') }}
+              onChange={(e) => setDraft({ college: e.target.value, department: '' })}
             >
               <option value="">전체 단과대</option>
               {filters && Object.keys(filters.collegeMap).map((c) => <option key={c} value={c}>{c}</option>)}
@@ -130,7 +119,7 @@ export default function Home() {
             <select
               className="select flex-1 min-w-36"
               value={department}
-              onChange={(e) => setDepartment(e.target.value)}
+              onChange={(e) => setDraft({ department: e.target.value })}
               disabled={!college}
             >
               <option value="">{college ? '전체 학과' : '단과대 선택 후 이용'}</option>
@@ -141,7 +130,7 @@ export default function Home() {
             <select
               className="select flex-1 min-w-36"
               value={courseType}
-              onChange={(e) => setCourseType(e.target.value)}
+              onChange={(e) => setDraft({ courseType: e.target.value })}
             >
               <option value="">전체 이수구분</option>
               {filters?.courseTypes.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -151,7 +140,7 @@ export default function Home() {
             <select
               className="select w-28"
               value={grade}
-              onChange={(e) => setGrade(e.target.value)}
+              onChange={(e) => setDraft({ grade: e.target.value })}
             >
               <option value="">전체 학년</option>
               {filters?.grades.map((g) => <option key={g} value={g}>{g}학년</option>)}
@@ -161,7 +150,7 @@ export default function Home() {
             <select
               className="select w-24"
               value={credits}
-              onChange={(e) => setCredits(e.target.value ? Number(e.target.value) : '')}
+              onChange={(e) => setDraft({ credits: e.target.value ? Number(e.target.value) : '' })}
             >
               <option value="">전체 학점</option>
               {CREDITS_OPTIONS.map((c) => <option key={c} value={c}>{c}학점</option>)}
@@ -171,7 +160,7 @@ export default function Home() {
             <select
               className="select flex-1 min-w-36"
               value={semester}
-              onChange={(e) => setSemester(e.target.value)}
+              onChange={(e) => setDraft({ semester: e.target.value })}
             >
               <option value="">전체 학기</option>
               {filters?.semesters.map((s) => (
@@ -183,7 +172,7 @@ export default function Home() {
             <select
               className="select w-28"
               value={teachingMethod}
-              onChange={(e) => setTeachingMethod(e.target.value)}
+              onChange={(e) => setDraft({ teachingMethod: e.target.value })}
             >
               <option value="">전체 형태</option>
               {filters?.teachingMethods.map((m) => <option key={m} value={m}>{m}</option>)}

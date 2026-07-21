@@ -20,76 +20,76 @@ public class Course {
     private UUID id;
 
     @Column(length = 20)
-    private String code;           // 학수번호
+    private String code;
 
     @Column(length = 100)
-    private String name;           // 교과목명
+    private String name;
 
     @Column(length = 100)
     private String nameOld;        // (변경전)교과목명
 
     @Column(length = 50)
-    private String professor;      // 교강사
+    private String professor;
 
     @Column(length = 10)
-    private String section;        // 반
+    private String section;
 
     @Column(length = 10)
-    private String classNo;        // 수업번호
+    private String classNo;
 
     @Column(length = 10, nullable = false)
     private String semester;       // 학기 (예: 2026-1)
 
     @Column(length = 10)
-    private String grade;          // 학년
+    private String grade;
 
     @Column
-    private Integer credits;       // 학점
+    private Integer credits;
 
     @Column
-    private Integer lectureHours;  // 강의 시수
+    private Integer lectureHours;
 
     @Column
-    private Integer labHours;      // 실습 시수
+    private Integer labHours;
 
     @Column(length = 100)
-    private String college;        // 단과대
+    private String college;
 
     @Column(length = 100)
-    private String department;     // 설강학과
+    private String department;
 
     @Column(length = 100)
-    private String managingDept;   // 관장학과
+    private String managingDept;
 
     @Column(length = 100)
-    private String courseType;     // 이수구분
+    private String courseType;
 
     @Column(length = 100)
-    private String unit;           // 이수단위
+    private String unit;
 
     @Column(length = 100)
-    private String area;           // 영역
+    private String area;
 
     @Column(length = 50)
-    private String degree;         // 학위과정
+    private String degree;
 
     @Column(length = 50)
-    private String classType;      // 강좌유형
+    private String classType;
 
     @Column(length = 50)
-    private String teachingMethod; // 수업형태
+    private String teachingMethod;
 
     @Column(length = 10)
     private String capacity;       // 수강/정원 (예: "17/30")
 
     @Column(length = 200)
-    private String classroom;      // 강의실
+    private String classroom;
 
     @Column(length = 5)
-    private String engineeringCert; // 공학인증구분
+    private String engineeringCert;
 
     @Column(length = 5)
-    private String restriction;    // 이수제한여부
+    private String restriction;
 
     @Column(length = 100)
     private String competency;     // 6C핵심역량

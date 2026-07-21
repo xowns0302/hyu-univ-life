@@ -8,18 +8,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 public interface ReviewRepository extends JpaRepository<Review, UUID> {
-
-    Page<Review> findByCourseIdOrderByCreatedAtDesc(UUID courseId, Pageable pageable);
-
-    List<Review> findByCourseId(UUID courseId);
-
-    boolean existsByUserIdAndCourseId(UUID userId, UUID courseId);
-
-    Optional<Review> findByUserIdAndCourseId(UUID userId, UUID courseId);
 
     @Query("SELECT AVG(r.satisfaction) FROM Review r WHERE r.course.id = :courseId")
     Double avgSatisfactionByCourseId(@Param("courseId") UUID courseId);

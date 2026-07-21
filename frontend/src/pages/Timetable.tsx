@@ -16,6 +16,7 @@ import WishlistGroup, { type WishlistGroupData } from '../components/WishlistGro
 import TimetableGrid, { getCourseColor } from '../components/TimetableGrid'
 import TimetableWizard from '../components/TimetableWizard'
 import AuthModal from '../components/AuthModal'
+import CourseDetailModal from '../components/CourseDetailModal'
 
 function toMin(t: string) {
   const [h, m] = t.split(':').map(Number)
@@ -106,8 +107,12 @@ export default function Timetable() {
   const [basketLoaded, setBasketLoaded] = useState(false)
 
   const [showWizard, setShowWizard] = useState(false)
+  const [inspectCourseId, setInspectCourseId] = useState<string | null>(null)
   const [timetableVersions, setTimetableVersions] = useState<TimetableVersion[]>(() => loadVersions())
   const [activeVersionId, setActiveVersionId] = useState<string | null>(null)
+  const [editingVersionId, setEditingVersionId] = useState<string | null>(null)
+  const [editingName, setEditingName] = useState('')
+  const skipBlurCommitRef = useRef(false)
 
   // sync effect에서 stale closure 없이 최신 state를 읽기 위한 refs
   const groupsRef = useRef(groups)
@@ -138,6 +143,13 @@ export default function Timetable() {
     localStorage.setItem(LS_VERSIONS_KEY, JSON.stringify(timetableVersions))
   }, [timetableVersions])
 
+  // AI 챗 패널에서 버전을 저장하면 localStorage를 다시 읽어 동기화
+  useEffect(() => {
+    const reload = () => setTimetableVersions(loadVersions())
+    window.addEventListener('timetable-versions-updated', reload)
+    return () => window.removeEventListener('timetable-versions-updated', reload)
+  }, [])
+
   const handleAddVersions = (incoming: TimetableVersion[]) => {
     setTimetableVersions((prev) => {
       const next = [...prev]
@@ -154,8 +166,23 @@ export default function Timetable() {
   }
 
   const handleDeleteVersion = (versionId: string) => {
+    // 항상 최소 1개의 시간표(버전)는 남아있어야 함
+    if (timetableVersions.length <= 1) return
     setTimetableVersions((prev) => prev.filter((v) => v.id !== versionId))
     if (activeVersionId === versionId) setActiveVersionId(null)
+  }
+
+  const handleStartRename = (v: TimetableVersion) => {
+    setEditingVersionId(v.id)
+    setEditingName(v.name)
+  }
+
+  const commitRename = (versionId: string) => {
+    const trimmed = editingName.trim()
+    if (trimmed) {
+      setTimetableVersions((prev) => prev.map((v) => v.id === versionId ? { ...v, name: trimmed } : v))
+    }
+    setEditingVersionId(null)
   }
 
   const handleLoadVersion = (versionId: string) => {
@@ -405,6 +432,9 @@ export default function Timetable() {
 
   const totalCredits = selectedCourses.reduce((sum, c) => sum + c.credits, 0)
 
+  // 강의실/시간이 미지정이라 그리드에 표시되지 않는 강의 (계절학기, 원격 강의 등)
+  const noScheduleCourses = gridCourses.filter(({ course }) => course.schedules.length === 0)
+
   // displayOrder에서 충돌 에러를 보여줄 standalone course ID 찾기
   function getStandaloneConflictCourseId(): string | null {
     if (!conflictError) return null
@@ -567,17 +597,47 @@ export default function Timetable() {
                 내 시간표
               </button>
               {timetableVersions.map((v) => (
-                <button
-                  key={v.id}
-                  onClick={() => setActiveVersionId(v.id)}
-                  className={`px-3 py-1.5 text-sm font-medium rounded-full border transition-colors ${
-                    activeVersionId === v.id
-                      ? 'bg-indigo-600 text-white border-indigo-600'
-                      : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
-                  }`}
-                >
-                  {v.name}
-                </button>
+                <div key={v.id} className="group relative">
+                  {editingVersionId === v.id ? (
+                    <input
+                      autoFocus
+                      value={editingName}
+                      onChange={(e) => setEditingName(e.target.value)}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onBlur={() => {
+                        if (skipBlurCommitRef.current) { skipBlurCommitRef.current = false; return }
+                        commitRename(v.id)
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') e.currentTarget.blur()
+                        if (e.key === 'Escape') { skipBlurCommitRef.current = true; setEditingVersionId(null) }
+                      }}
+                      className="px-3 py-1.5 text-sm font-medium rounded-full border border-indigo-400 outline-none w-24"
+                    />
+                  ) : (
+                    <button
+                      onClick={() => setActiveVersionId(v.id)}
+                      onDoubleClick={() => handleStartRename(v)}
+                      title="더블클릭하여 이름 수정"
+                      className={`px-3 py-1.5 text-sm font-medium rounded-full border transition-colors ${
+                        activeVersionId === v.id
+                          ? 'bg-indigo-600 text-white border-indigo-600'
+                          : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
+                      }`}
+                    >
+                      {v.name}
+                    </button>
+                  )}
+                  {timetableVersions.length > 1 && editingVersionId !== v.id && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleDeleteVersion(v.id) }}
+                      title="버전 삭제"
+                      className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-gray-400 hover:bg-red-500 text-white text-[10px] leading-none flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
               ))}
               {activeVersionId === null && selected.size > 0 && (
                 <div className="ml-auto flex items-center gap-3">
@@ -594,6 +654,7 @@ export default function Timetable() {
                 courses={gridCourses}
                 ghostCourse={activeVersionId ? null : ghostCourse}
                 ghostConflict={ghostConflict}
+                onInspect={setInspectCourseId}
               />
               {gridCourses.length === 0 && !ghostCourse && (
                 <div className="absolute inset-0 flex items-center justify-center text-gray-400 pointer-events-none">
@@ -608,6 +669,27 @@ export default function Timetable() {
               )}
             </div>
 
+            {/* 강의시간 비지정 강의 (계절학기·원격 등 그리드에 표시되지 않는 강의) */}
+            {noScheduleCourses.length > 0 && (
+              <div className="mt-3 pt-3 border-t border-gray-100">
+                <p className="text-xs text-gray-400 mb-2">강의시간 비지정 강의</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {noScheduleCourses.map(({ course, color }) => (
+                    <button
+                      key={course.id}
+                      onClick={() => setInspectCourseId(course.id)}
+                      title="강의 상세 보기"
+                      className="flex items-center gap-1.5 text-xs bg-gray-50 hover:bg-gray-100 text-gray-600 px-2 py-1 rounded-lg border border-gray-100 transition-colors"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+                      <span className="font-medium">{course.name}</span>
+                      <span className="text-gray-400">{course.professor}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* 버전 액션 버튼 */}
             {activeVersionId !== null && (
               <div className="mt-4 pt-4 border-t border-gray-100 flex items-center gap-3">
@@ -619,7 +701,9 @@ export default function Timetable() {
                 </button>
                 <button
                   onClick={() => handleDeleteVersion(activeVersionId)}
-                  className="px-4 py-2 rounded-lg border border-red-200 text-red-500 text-sm font-medium hover:bg-red-50 transition-colors"
+                  disabled={timetableVersions.length <= 1}
+                  title={timetableVersions.length <= 1 ? '최소 1개의 시간표는 남아있어야 합니다' : undefined}
+                  className="px-4 py-2 rounded-lg border border-red-200 text-red-500 text-sm font-medium hover:bg-red-50 transition-colors disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                 >
                   이 버전 삭제
                 </button>
@@ -644,6 +728,10 @@ export default function Timetable() {
           onClose={() => setShowWizard(false)}
           onAddVersions={handleAddVersions}
         />
+      )}
+
+      {inspectCourseId && (
+        <CourseDetailModal courseId={inspectCourseId} onClose={() => setInspectCourseId(null)} />
       )}
     </div>
   )

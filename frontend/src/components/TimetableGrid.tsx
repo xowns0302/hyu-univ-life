@@ -4,6 +4,7 @@ interface Props {
   courses: Array<{ course: Course; color: string }>
   ghostCourse?: Course | null
   ghostConflict?: boolean  // true면 빨간 ghost (충돌), false면 파란 ghost
+  onInspect?: (courseId: string) => void  // 돋보기 아이콘 클릭 시 강의 상세 팝업 요청
 }
 
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'] as const
@@ -45,7 +46,7 @@ function toMinutes(t: string) {
   return h * 60 + m
 }
 
-export default function TimetableGrid({ courses, ghostCourse, ghostConflict = false }: Props) {
+export default function TimetableGrid({ courses, ghostCourse, ghostConflict = false, onInspect }: Props) {
   const { startHour, endHour } = computeHourRange(courses, ghostCourse ?? null)
   const totalHours = endHour - startHour
   const gridHeight = totalHours * HOUR_PX
@@ -107,12 +108,24 @@ export default function TimetableGrid({ courses, ghostCourse, ghostConflict = fa
                     return (
                       <div
                         key={`${course.id}-${di}-${si}`}
-                        className="absolute inset-x-0.5 rounded-md px-1.5 py-1 overflow-hidden text-xs leading-tight"
+                        className="group absolute inset-x-0.5 rounded-md px-1.5 py-1 overflow-hidden text-xs leading-tight"
                         style={{ top, height: height - 2, backgroundColor: colorObj.bg, color: colorObj.text }}
                       >
                         <p className="font-semibold truncate">{course.name}</p>
                         <p className="opacity-80 truncate">{course.professor}</p>
                         <p className="opacity-70">{slot.startTime}~{slot.endTime}</p>
+                        {onInspect && (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); onInspect(course.id) }}
+                            title="강의 상세 보기"
+                            className="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-black/30 hover:bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                          >
+                            <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5}
+                                d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                            </svg>
+                          </button>
+                        )}
                       </div>
                     )
                   })

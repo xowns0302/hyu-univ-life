@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Header from './components/Header'
+import ChatPanel from './components/ChatPanel'
 import Home from './pages/Home'
 import CourseDetail from './pages/CourseDetail'
 import Timetable from './pages/Timetable'
@@ -17,6 +18,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
+        <ChatPanel />
       </div>
     </BrowserRouter>
   )

@@ -12,6 +12,7 @@ import ReviewCard from '../components/ReviewCard'
 import ReviewFormModal from '../components/ReviewFormModal'
 import AuthModal from '../components/AuthModal'
 import StarRating from '../components/StarRating'
+import LoginGate from '../components/LoginGate'
 
 function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
   if (!value) return null
@@ -94,6 +95,7 @@ export default function CourseDetail() {
           {/* 과목명 + 뱃지 */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-2 flex-wrap">
+              {course.semester && <span className="badge bg-blue-50 text-blue-600 border border-blue-100">{course.semester}</span>}
               {course.college && <span className="badge bg-indigo-100 text-indigo-700">{course.college}</span>}
               {course.grade && <span className="badge bg-amber-50 text-amber-600 border border-amber-100">{course.grade}학년</span>}
               {course.courseType && <span className="badge bg-gray-100 text-gray-600">{course.courseType}</span>}
@@ -125,6 +127,7 @@ export default function CourseDetail() {
         {/* 기본 정보 그리드 */}
         <div className="mt-4 pt-4 border-t border-gray-100">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3 text-sm">
+            <InfoRow label="개설학기" value={course.semester} />
             <InfoRow label="단과대" value={course.college} />
             <InfoRow label="개설학과" value={course.department} />
             <InfoRow label="담당교수" value={course.professor ? `${course.professor} 교수` : null} />
@@ -176,7 +179,7 @@ export default function CourseDetail() {
             <div className="overflow-y-auto px-5 py-4">
               <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                 {[
-                  { label: '학기',       value: course.semester },
+                  { label: '개설학기',   value: course.semester },
                   { label: '학년',       value: course.grade ? `${course.grade}학년` : null },
                   { label: '학수번호',   value: course.code },
                   { label: '수업번호',   value: course.classNo },
@@ -230,33 +233,42 @@ export default function CourseDetail() {
         </div>
       )}
 
-      {/* 리뷰 통계 */}
-      <div className="card">
-        <h2 className="text-lg font-bold text-gray-900 mb-4">수강후기 통계</h2>
-        <ReviewStats stats={course.stats} />
-      </div>
-
-      {/* 리뷰 목록 */}
-      <div>
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-lg font-bold text-gray-900">
-            수강후기 <span className="text-gray-400 font-normal text-base">({reviews?.totalElements ?? 0}개)</span>
-          </h2>
-          <button onClick={handleWriteReview} className="btn-primary text-sm py-2">
-            리뷰 작성
-          </button>
+      {!isLoggedIn() ? (
+        <div className="card">
+          <h2 className="text-lg font-bold text-gray-900 mb-1">수강후기</h2>
+          <LoginGate onLogin={() => setShowAuth(true)} />
         </div>
+      ) : (
+        <>
+          {/* 리뷰 통계 */}
+          <div className="card">
+            <h2 className="text-lg font-bold text-gray-900 mb-4">수강후기 통계</h2>
+            <ReviewStats stats={course.stats} />
+          </div>
 
-        {reviews?.content.length === 0 ? (
-          <div className="card text-center text-gray-400 py-10">
-            아직 작성된 리뷰가 없습니다. 첫 번째 리뷰를 작성해보세요!
+          {/* 리뷰 목록 */}
+          <div>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-bold text-gray-900">
+                수강후기 <span className="text-gray-400 font-normal text-base">({reviews?.totalElements ?? 0}개)</span>
+              </h2>
+              <button onClick={handleWriteReview} className="btn-primary text-sm py-2">
+                리뷰 작성
+              </button>
+            </div>
+
+            {reviews?.content.length === 0 ? (
+              <div className="card text-center text-gray-400 py-10">
+                아직 작성된 리뷰가 없습니다. 첫 번째 리뷰를 작성해보세요!
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {reviews?.content.map((r) => <ReviewCard key={r.id} review={r} />)}
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="space-y-4">
-            {reviews?.content.map((r) => <ReviewCard key={r.id} review={r} />)}
-          </div>
-        )}
-      </div>
+        </>
+      )}
 
       {showReviewForm && (
         <ReviewFormModal

@@ -12,10 +12,10 @@ export interface WishlistGroupData {
 
 interface Props {
   group: WishlistGroupData
-  entryId: string  // 'group:{groupId}'
+  entryId: string  // 'group:{groupId}' 형식
   basketItems: BasketItem[]
   isChecked: boolean
-  selected: Set<string>  // course IDs on timetable
+  selected: Set<string>  // 시간표에 담긴 강의 ID
   onCheck: (entryId: string, checked: boolean) => void
   onToggle: (course: Course) => void
   onHover: (course: Course | null) => void

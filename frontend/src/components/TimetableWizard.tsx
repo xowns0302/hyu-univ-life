@@ -99,8 +99,6 @@ export default function TimetableWizard({ items, groups, displayOrder, onClose, 
     return getWizardCourses(tt).map((course, idx) => ({ course, color: getCourseColor(idx).bg }))
   }, [hoveredId, wizardTimetables])
 
-  // ── Step 1: Configure ──────────────────────────────────────────
-
   if (step === 1) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -216,8 +214,6 @@ export default function TimetableWizard({ items, groups, displayOrder, onClose, 
     )
   }
 
-  // ── Step 2: Results ────────────────────────────────────────────
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-5xl flex flex-col" style={{ maxHeight: '90vh' }}>
@@ -235,7 +231,7 @@ export default function TimetableWizard({ items, groups, displayOrder, onClose, 
         </div>
 
         <div className="flex flex-1 min-h-0">
-          {/* Left: result list */}
+          {/* 결과 목록 */}
           <div className="w-64 flex-shrink-0 border-r border-gray-100 overflow-y-auto p-3 space-y-2">
             {wizardTimetables.length === 0 ? (
               <p className="text-sm text-gray-400 text-center py-8">생성된 시간표가 없습니다.</p>
@@ -300,7 +296,7 @@ export default function TimetableWizard({ items, groups, displayOrder, onClose, 
             )}
           </div>
 
-          {/* Right: grid preview */}
+          {/* 시간표 미리보기 */}
           <div className="flex-1 overflow-auto p-4 min-w-0">
             {previewCourses.length > 0 ? (
               <TimetableGrid courses={previewCourses} />
